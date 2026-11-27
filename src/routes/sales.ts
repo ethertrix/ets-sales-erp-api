@@ -11,6 +11,7 @@ import {
   invoices,
   subscriptions,
 } from '../db/schema.js';
+import { sendWhatsAppNotification } from '../services/whatsapp.js';
 
 const orderItemSchema = z.object({
   productId: z.coerce.number().int().positive(),
@@ -322,6 +323,24 @@ export async function salesRoutes(fastify: FastifyInstance) {
 
         return order;
       });
+
+      if (parsed.data.stage === 'confirmed') {
+        const [cust] = await db
+          .select()
+          .from(customers)
+          .where(eq(customers.id, updated.customerId))
+          .limit(1);
+        if (cust) {
+          await sendWhatsAppNotification({
+            eventType: 'sales_completed',
+            recipientRole: 'customer',
+            recipientName: cust.contactName || cust.companyName,
+            recipientPhone: cust.phone,
+            referenceCode: updated.orderNumber,
+            message: `Order Confirmed! Dear ${cust.companyName}, your Ethertrix ERP order ${updated.orderNumber} (Rs.${Number(updated.totalAmount).toLocaleString('en-IN')}) is confirmed and your invoice & subscription have been activated.`,
+          });
+        }
+      }
 
       return { order: updated };
     }

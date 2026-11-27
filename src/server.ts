@@ -18,6 +18,11 @@ import { supportRoutes } from './routes/support.js';
 import { crmRoutes } from './routes/crm.js';
 import { hrRoutes } from './routes/hr.js';
 import { portalRoutes } from './routes/portal.js';
+import { salesReportRoutes } from './routes/salesReports.js';
+import { telecallingRoutes } from './routes/telecalling.js';
+import { incentiveRuleRoutes } from './routes/incentiveRules.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
+import { complaintRoutes } from './routes/complaints.js';
 
 const app = Fastify({ logger: true });
 
@@ -71,6 +76,11 @@ await app.register(supportRoutes);
 await app.register(crmRoutes);
 await app.register(hrRoutes);
 await app.register(portalRoutes);
+await app.register(salesReportRoutes);
+await app.register(telecallingRoutes);
+await app.register(incentiveRuleRoutes);
+await app.register(whatsappRoutes);
+await app.register(complaintRoutes);
 
 try {
   await app.listen({ port: config.port, host: '0.0.0.0' });

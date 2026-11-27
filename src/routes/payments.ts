@@ -10,6 +10,7 @@ import {
   subscriptions,
 } from '../db/schema.js';
 import { ensurePermanentCustomerAccount } from './portal.js';
+import { sendWhatsAppNotification } from '../services/whatsapp.js';
 
 const createPaymentSchema = z.object({
   invoiceId: z.coerce.number().int().positive(),
@@ -135,6 +136,22 @@ export async function paymentRoutes(fastify: FastifyInstance) {
 
       // Auto-provision permanent customer portal login upon purchase payment
       await ensurePermanentCustomerAccount(invoice.customerId).catch(() => {});
+
+      const [cust] = await db
+        .select()
+        .from(customers)
+        .where(eq(customers.id, invoice.customerId))
+        .limit(1);
+      if (cust) {
+        await sendWhatsAppNotification({
+          eventType: 'payment_made',
+          recipientRole: 'customer',
+          recipientName: cust.contactName || cust.companyName,
+          recipientPhone: cust.phone,
+          referenceCode: payNum,
+          message: `Payment Received! Thank you ${cust.companyName}. Receipt ${payNum} for Rs.${payAmount.toLocaleString('en-IN')} (${parsed.data.method.toUpperCase()}) against invoice ${invoice.invoiceNumber} is confirmed.`,
+        });
+      }
 
       return reply.code(201).send(result);
     }

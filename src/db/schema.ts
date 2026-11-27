@@ -653,3 +653,105 @@ export const demoRequests = pgTable('demo_requests', {
   adminNotes: text('admin_notes'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+// 1. Sales Report - Customer Feedback
+export const salesCustomerFeedback = pgTable('sales_customer_feedback', {
+  id: serial('id').primaryKey(),
+  salesOrderId: integer('sales_order_id').references(() => salesOrders.id, { onDelete: 'set null' }),
+  customerId: integer('customer_id').references(() => customers.id, { onDelete: 'set null' }),
+  salesPersonId: integer('sales_person_id').references(() => salesPersons.id, { onDelete: 'set null' }),
+  productId: integer('product_id').references(() => products.id, { onDelete: 'set null' }),
+  rating: integer('rating').notNull().default(5),
+  sentiment: text('sentiment').notNull().default('positive'), // positive | neutral | negative
+  feedbackText: text('feedback_text').notNull(),
+  followUpRequired: boolean('follow_up_required').notNull().default(false),
+  recordedBy: text('recorded_by').notNull().default('Sales Team'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 2. Telecalling & Prospective Call Follow-Ups
+export const telecallingCalls = pgTable('telecalling_calls', {
+  id: serial('id').primaryKey(),
+  callNumber: text('call_number').notNull().unique(),
+  prospectName: text('prospect_name').notNull(),
+  companyName: text('company_name').notNull(),
+  phone: text('phone').notNull(),
+  email: text('email'),
+  productId: integer('product_id').references(() => products.id, { onDelete: 'set null' }),
+  assignedToId: integer('assigned_to_id').references(() => salesPersons.id, { onDelete: 'set null' }),
+  telecallerName: text('telecaller_name').notNull().default('Priya Nair'),
+  callStatus: text('call_status').notNull().default('new'), // new | called | prospective | follow_up_scheduled | callback_requested | converted | not_interested | no_answer
+  isProspective: boolean('is_prospective').notNull().default(false),
+  priority: text('priority').notNull().default('medium'), // low | medium | high | hot
+  lastCallDate: text('last_call_date'),
+  nextFollowUpDate: text('next_follow_up_date'),
+  nextFollowUpTime: text('next_follow_up_time'),
+  callDurationSec: integer('call_duration_sec').notNull().default(0),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const telecallingLogs = pgTable('telecalling_logs', {
+  id: serial('id').primaryKey(),
+  callId: integer('call_id')
+    .references(() => telecallingCalls.id, { onDelete: 'cascade' })
+    .notNull(),
+  status: text('status').notNull(),
+  outcomeNotes: text('outcome_notes').notNull(),
+  followUpDate: text('follow_up_date'),
+  loggedBy: text('logged_by').notNull().default('Telecaller'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 3. Incentive Auto-Calculation Rule Engine
+export const incentiveRules = pgTable('incentive_rules', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  ruleType: text('rule_type').notNull().default('tiered_slab'), // percentage_of_sales | flat_bonus | tiered_slab
+  minTargetPercent: numeric('min_target_percent', { precision: 6, scale: 2 }).notNull().default('100.00'),
+  maxTargetPercent: numeric('max_target_percent', { precision: 6, scale: 2 }),
+  minSalesAmount: numeric('min_sales_amount', { precision: 12, scale: 2 }).notNull().default('0.00'),
+  incentivePercent: numeric('incentive_percent', { precision: 5, scale: 2 }).notNull().default('5.00'),
+  flatBonusAmount: numeric('flat_bonus_amount', { precision: 12, scale: 2 }).notNull().default('0.00'),
+  appliesToRole: text('applies_to_role').notNull().default('sales_rep'), // sales_rep | telecaller | all
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 4. WhatsApp Notifications Log & Event Engine
+export const whatsappNotifications = pgTable('whatsapp_notifications', {
+  id: serial('id').primaryKey(),
+  eventType: text('event_type').notNull(), // payment_made | sales_completed | target_achieved | incentive_calculated | telecall_followup | task_reassigned | complaint_raised | complaint_resolved | manual_alert
+  recipientRole: text('recipient_role').notNull(), // customer | sales | telecaller | admin | support
+  recipientName: text('recipient_name').notNull(),
+  recipientPhone: text('recipient_phone').notNull(),
+  message: text('message').notNull(),
+  channel: text('channel').notNull().default('sandbox_log'), // meta_cloud_api | webhook | sandbox_log
+  status: text('status').notNull().default('sent'), // sent | queued | failed
+  referenceCode: text('reference_code'),
+  providerResponse: text('provider_response'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 5. Complaints Module (Available to all roles except Super Admin)
+export const complaints = pgTable('complaints', {
+  id: serial('id').primaryKey(),
+  complaintNumber: text('complaint_number').notNull().unique(),
+  raiserType: text('raiser_type').notNull().default('staff'), // staff | customer
+  raiserUserId: integer('raiser_user_id').references(() => users.id, { onDelete: 'set null' }),
+  raiserCustomerId: integer('raiser_customer_id').references(() => customers.id, { onDelete: 'set null' }),
+  raiserName: text('raiser_name').notNull(),
+  raiserRole: text('raiser_role').notNull(),
+  raiserPhone: text('raiser_phone'),
+  subject: text('subject').notNull(),
+  description: text('description').notNull(),
+  category: text('category').notNull().default('product_issue'), // product_issue | billing | hr_payroll | sales_ops | telecalling | service_delay | other
+  priority: text('priority').notNull().default('medium'), // low | medium | high | critical
+  status: text('status').notNull().default('open'), // open | investigating | resolved | closed
+  resolutionNotes: text('resolution_notes'),
+  resolvedBy: text('resolved_by'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
