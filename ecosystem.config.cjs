@@ -7,7 +7,7 @@ module.exports = {
       exec_mode: 'fork',
       env: {
         NODE_ENV: 'production',
-        API_PORT: 4000,
+        API_PORT: 4105,
       },
     },
   ],
